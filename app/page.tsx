@@ -1,4 +1,103 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+
+type Scheme = {
+  name: string;
+  description: string;
+  minAge: number;
+  maxAge: number;
+  maxIncome: number;
+};
+
+const INCOME_RANGES = [
+  { value: "", label: "Select income range", maxIncome: 0 },
+  { value: "under-2-lakh", label: "Under Rs. 2 Lakh", maxIncome: 200000 },
+  { value: "2-5-lakh", label: "Rs. 2 Lakh - Rs. 5 Lakh", maxIncome: 500000 },
+  {
+    value: "5-10-lakh",
+    label: "Rs. 5 Lakh - Rs. 10 Lakh",
+    maxIncome: 1000000,
+  },
+  { value: "above-10-lakh", label: "Above Rs. 10 Lakh", maxIncome: Infinity },
+];
+
+const DUMMY_SCHEMES: Scheme[] = [
+  {
+    name: "National Startup Grant",
+    description: "Funding support for young entrepreneurs starting new ventures.",
+    minAge: 21,
+    maxAge: 40,
+    maxIncome: 1000000,
+  },
+  {
+    name: "Student Laptop Subsidy",
+    description: "Financial support for students to buy a laptop for studies.",
+    minAge: 16,
+    maxAge: 28,
+    maxIncome: 500000,
+  },
+  {
+    name: "Senior Citizen Pension",
+    description: "Monthly pension support for elderly citizens with limited income.",
+    minAge: 60,
+    maxAge: 120,
+    maxIncome: 500000,
+  },
+  {
+    name: "Skill Development Stipend",
+    description: "Stipend for individuals enrolling in government skill programs.",
+    minAge: 18,
+    maxAge: 35,
+    maxIncome: 200000,
+  },
+  {
+    name: "Women Entrepreneurship Support",
+    description: "Seed support for women-led small businesses and self-employment.",
+    minAge: 21,
+    maxAge: 50,
+    maxIncome: 1000000,
+  },
+];
+
 export default function Home() {
+  const [age, setAge] = useState("");
+  const [incomeRange, setIncomeRange] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [occupation, setOccupation] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [eligibleSchemes, setEligibleSchemes] = useState<Scheme[]>([]);
+
+  const selectedMaxIncome = useMemo(() => {
+    const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
+    return selectedRange?.maxIncome ?? 0;
+  }, [incomeRange]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const numericAge = Number(age);
+    if (!numericAge || !incomeRange) {
+      return;
+    }
+
+    setIsLoading(true);
+
+    window.setTimeout(() => {
+      const matches = DUMMY_SCHEMES.filter(
+        (scheme) =>
+          numericAge >= scheme.minAge &&
+          numericAge <= scheme.maxAge &&
+          selectedMaxIncome <= scheme.maxIncome,
+      );
+
+      setEligibleSchemes(matches);
+      setHasSubmitted(true);
+      setIsLoading(false);
+    }, 2000);
+  };
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 lg:px-8">
@@ -37,57 +136,102 @@ export default function Home() {
 
       <section id="onboarding" className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-xl sm:p-8">
-          <h2 className="text-2xl font-semibold">Quick Onboarding</h2>
-          <p className="mt-2 text-sm text-slate-300">
-            Fill these details so we can match you with suitable schemes.
-          </p>
+          {!hasSubmitted ? (
+            <>
+              <h2 className="text-2xl font-semibold">Quick Onboarding</h2>
+              <p className="mt-2 text-sm text-slate-300">
+                Fill these details so we can match you with suitable schemes.
+              </p>
 
-          <form className="mt-6 grid gap-5 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-slate-200">Age</span>
-              <input
-                type="number"
-                placeholder="e.g. 32"
-                className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
-              />
-            </label>
+              <form onSubmit={handleSubmit} className="mt-6 grid gap-5 sm:grid-cols-2">
+                <label className="flex flex-col gap-2 text-sm">
+                  <span className="font-medium text-slate-200">Age</span>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 32"
+                    value={age}
+                    onChange={(event) => setAge(event.target.value)}
+                    className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
+                    required
+                  />
+                </label>
 
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-slate-200">Income Range</span>
-              <select className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-400">
-                <option value="">Select income range</option>
-                <option value="under-2-lakh">Under Rs. 2 Lakh</option>
-                <option value="2-5-lakh">Rs. 2 Lakh - Rs. 5 Lakh</option>
-                <option value="5-10-lakh">Rs. 5 Lakh - Rs. 10 Lakh</option>
-                <option value="above-10-lakh">Above Rs. 10 Lakh</option>
-              </select>
-            </label>
+                <label className="flex flex-col gap-2 text-sm">
+                  <span className="font-medium text-slate-200">Income Range</span>
+                  <select
+                    value={incomeRange}
+                    onChange={(event) => setIncomeRange(event.target.value)}
+                    className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-400"
+                    required
+                  >
+                    {INCOME_RANGES.map((range) => (
+                      <option key={range.value || "empty"} value={range.value}>
+                        {range.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-slate-200">State</span>
-              <input
-                type="text"
-                placeholder="e.g. Maharashtra"
-                className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
-              />
-            </label>
+                <label className="flex flex-col gap-2 text-sm">
+                  <span className="font-medium text-slate-200">State</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Maharashtra"
+                    value={stateName}
+                    onChange={(event) => setStateName(event.target.value)}
+                    className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
+                    required
+                  />
+                </label>
 
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-slate-200">Occupation</span>
-              <input
-                type="text"
-                placeholder="e.g. Student"
-                className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
-              />
-            </label>
+                <label className="flex flex-col gap-2 text-sm">
+                  <span className="font-medium text-slate-200">Occupation</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Student"
+                    value={occupation}
+                    onChange={(event) => setOccupation(event.target.value)}
+                    className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
+                    required
+                  />
+                </label>
 
-            <button
-              type="button"
-              className="sm:col-span-2 mt-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
-            >
-              Continue
-            </button>
-          </form>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="sm:col-span-2 mt-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-400"
+                >
+                  {isLoading ? "Scanning schemes for you..." : "Submit"}
+                </button>
+              </form>
+            </>
+          ) : (
+            <div>
+              <h2 className="text-2xl font-semibold">Your Eligible Schemes</h2>
+              <p className="mt-2 text-sm text-slate-300">
+                Based on your age and income details, these are your matches.
+              </p>
+
+              {eligibleSchemes.length > 0 ? (
+                <div className="mt-6 grid gap-4">
+                  {eligibleSchemes.map((scheme) => (
+                    <article
+                      key={scheme.name}
+                      className="rounded-xl border border-white/10 bg-slate-950 p-4"
+                    >
+                      <h3 className="text-base font-semibold text-sky-300">{scheme.name}</h3>
+                      <p className="mt-1 text-sm text-slate-300">{scheme.description}</p>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-6 rounded-xl border border-white/10 bg-slate-950 p-4 text-sm text-slate-300">
+                  No schemes matched your current age and income combination.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </section>
     </main>
