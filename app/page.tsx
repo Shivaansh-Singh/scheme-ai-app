@@ -127,6 +127,7 @@ export default function Home() {
   const [isExtracting, setIsExtracting] = useState(false);
   const [isVerificationDone, setIsVerificationDone] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const selectedMaxIncome = useMemo(() => {
     const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
@@ -157,10 +158,25 @@ export default function Home() {
     return `₹${maxIncome.toLocaleString("en-IN")}`;
   };
 
+  const normalizedOccupation = occupation.trim();
+  const normalizedState = stateName.trim();
+  const profileRole = useMemo(() => {
+    const occupationValue = occupation.trim().toLowerCase();
+    if (
+      occupationValue.includes("entrepreneur") ||
+      occupationValue.includes("business") ||
+      occupationValue.includes("self")
+    ) {
+      return language === "hi" ? "व्यवसाय मालिक" : "Business Owner";
+    }
+
+    return language === "hi" ? "छात्र" : "Student";
+  }, [occupation, language]);
+
   const buildAiInsight = (scheme: Scheme) =>
     language === "hi"
-      ? `मैच हुआ क्योंकि आपकी आयु (${age}) ${scheme.minAge}-${scheme.maxAge} के बीच है, और आपकी चुनी हुई आय सीमा (${selectedIncomeLabel}) ${formatIncomeLimit(scheme.maxIncome)} की सीमा के भीतर है।`
-      : `Matched because your age (${age}) fits ${scheme.minAge}-${scheme.maxAge}, and your selected income range (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} limit.`;
+      ? `मैच हुआ क्योंकि आप ${normalizedState || "आपके राज्य"} में ${normalizedOccupation || "आपके पेशे"} से जुड़े हैं, आपकी आयु (${age}) ${scheme.minAge}-${scheme.maxAge} के बीच है, और आपकी चुनी हुई आय सीमा (${selectedIncomeLabel}) ${formatIncomeLimit(scheme.maxIncome)} की सीमा के भीतर है।`
+      : `Matched because you are a ${normalizedOccupation || "profiled citizen"} in ${normalizedState || "your state"}, your age (${age}) fits ${scheme.minAge}-${scheme.maxAge}, and your selected income range (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} limit.`;
 
   const copy = {
     en: {
@@ -169,6 +185,8 @@ export default function Home() {
         "Scheme AI uses your profile details and smart matching to help you discover relevant government benefits in minutes, without confusion.",
       getStarted: "Get Started",
       howItWorks: "How it works",
+      statusBar:
+        "Agent Status: Scanning MyGov, National Scholarship Portal, and 4 other sources for updates...",
       step1: "1. Enter your basic profile details.",
       step2: "2. Let Scheme AI identify schemes that fit your profile.",
       step3: "3. View personalized recommendations clearly.",
@@ -203,6 +221,9 @@ export default function Home() {
       notifySuccess:
         "Agent Activated: We will alert you via WhatsApp 48 hours before this deadline.",
       close: "Close",
+      assistantTitle: "AI Assistant",
+      assistantPrompt:
+        "Hello! I noticed you are a {role} from {state}. Would you like me to help you draft the application for the Student Laptop Subsidy?",
     },
     hi: {
       heroTitle: "वे सरकारी योजनाएँ खोजें जिनके लिए आप वास्तव में पात्र हैं।",
@@ -210,6 +231,8 @@ export default function Home() {
         "Scheme AI आपकी प्रोफ़ाइल जानकारी और स्मार्ट मिलान का उपयोग करके कुछ ही मिनटों में आपके लिए उपयुक्त सरकारी लाभ ढूंढने में मदद करता है।",
       getStarted: "शुरू करें",
       howItWorks: "यह कैसे काम करता है",
+      statusBar:
+        "एजेंट स्थिति: MyGov, National Scholarship Portal और 4 अन्य स्रोतों से अपडेट स्कैन किए जा रहे हैं...",
       step1: "1. अपनी बुनियादी प्रोफ़ाइल जानकारी भरें।",
       step2: "2. Scheme AI आपके लिए उपयुक्त योजनाएँ पहचानता है।",
       step3: "3. व्यक्तिगत सुझाव स्पष्ट रूप से देखें।",
@@ -244,10 +267,16 @@ export default function Home() {
       notifySuccess:
         "एजेंट सक्रिय: हम इस समय-सीमा से 48 घंटे पहले आपको WhatsApp पर सूचित करेंगे।",
       close: "बंद करें",
+      assistantTitle: "AI सहायक",
+      assistantPrompt:
+        "नमस्ते! मैंने देखा कि आप {state} से एक {role} हैं। क्या आप चाहेंगे कि मैं Student Laptop Subsidy के लिए आवेदन ड्राफ्ट करने में मदद करूँ?",
     },
   } as const;
 
   const t = copy[language];
+  const assistantMessage = t.assistantPrompt
+    .replace("{role}", profileRole)
+    .replace("{state}", normalizedState || (language === "hi" ? "आपके राज्य" : "your state"));
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -379,6 +408,12 @@ export default function Home() {
               हिन्दी
             </button>
           </div>
+        </div>
+
+        <div className="w-full overflow-hidden rounded-full border border-sky-400/30 bg-sky-500/10 px-4 py-1.5">
+          <p className="animate-pulse text-center text-xs font-medium text-sky-200">
+            {t.statusBar}
+          </p>
         </div>
 
         <div className="grid items-center gap-10 lg:grid-cols-2">
@@ -619,6 +654,44 @@ export default function Home() {
           {toastMessage}
         </div>
       ) : null}
+
+      {isChatOpen ? (
+        <div className="fixed bottom-24 right-5 z-50 w-[320px] rounded-2xl border border-sky-400/30 bg-slate-900/95 p-4 shadow-2xl">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-sky-200">{t.assistantTitle}</p>
+            <button
+              type="button"
+              onClick={() => setIsChatOpen(false)}
+              className="text-xs text-slate-300 transition hover:text-sky-200"
+            >
+              {t.close}
+            </button>
+          </div>
+          <div className="rounded-xl border border-sky-400/20 bg-sky-500/10 p-3 text-sm text-slate-100">
+            {assistantMessage}
+          </div>
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => setIsChatOpen((current) => !current)}
+        className="fixed bottom-5 right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full border border-sky-300/40 bg-sky-500 text-slate-950 shadow-xl transition hover:bg-sky-400"
+        aria-label="Open AI Assistant Chat"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-6 w-6"
+        >
+          <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-4 4v-5.5A8.5 8.5 0 1 1 21 11.5Z" />
+        </svg>
+      </button>
     </main>
   );
 }
