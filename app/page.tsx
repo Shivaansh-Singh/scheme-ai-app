@@ -2,8 +2,10 @@
 
 import { FormEvent, useMemo, useState } from "react";
 
+type Language = "en" | "hi";
+
 type Scheme = {
-  name: string;
+  name: { en: string; hi: string };
   description: string;
   minAge: number;
   maxAge: number;
@@ -25,7 +27,7 @@ const INCOME_RANGES = [
 
 const DUMMY_SCHEMES: Scheme[] = [
   {
-    name: "National Startup Grant",
+    name: { en: "National Startup Grant", hi: "राष्ट्रीय स्टार्टअप अनुदान" },
     description: "Funding support for young entrepreneurs starting new ventures.",
     minAge: 21,
     maxAge: 40,
@@ -38,7 +40,7 @@ const DUMMY_SCHEMES: Scheme[] = [
     ],
   },
   {
-    name: "Student Laptop Subsidy",
+    name: { en: "Student Laptop Subsidy", hi: "छात्र लैपटॉप सब्सिडी" },
     description: "Financial support for students to buy a laptop for studies.",
     minAge: 16,
     maxAge: 28,
@@ -51,7 +53,7 @@ const DUMMY_SCHEMES: Scheme[] = [
     ],
   },
   {
-    name: "Senior Citizen Pension",
+    name: { en: "Senior Citizen Pension", hi: "वरिष्ठ नागरिक पेंशन" },
     description: "Monthly pension support for elderly citizens with limited income.",
     minAge: 60,
     maxAge: 120,
@@ -64,7 +66,7 @@ const DUMMY_SCHEMES: Scheme[] = [
     ],
   },
   {
-    name: "Skill Development Stipend",
+    name: { en: "Skill Development Stipend", hi: "कौशल विकास वजीफा" },
     description: "Stipend for individuals enrolling in government skill programs.",
     minAge: 18,
     maxAge: 35,
@@ -77,7 +79,7 @@ const DUMMY_SCHEMES: Scheme[] = [
     ],
   },
   {
-    name: "Women Entrepreneurship Support",
+    name: { en: "Women Entrepreneurship Support", hi: "महिला उद्यमिता सहायता" },
     description: "Seed support for women-led small businesses and self-employment.",
     minAge: 21,
     maxAge: 50,
@@ -92,6 +94,7 @@ const DUMMY_SCHEMES: Scheme[] = [
 ];
 
 export default function Home() {
+  const [language, setLanguage] = useState<Language>("en");
   const [age, setAge] = useState("");
   const [incomeRange, setIncomeRange] = useState("");
   const [stateName, setStateName] = useState("");
@@ -100,6 +103,11 @@ export default function Home() {
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [eligibleSchemes, setEligibleSchemes] = useState<Scheme[]>([]);
   const [expandedSchemeName, setExpandedSchemeName] = useState<string | null>(null);
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+  const [verifyingSchemeName, setVerifyingSchemeName] = useState<string>("");
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [isVerificationDone, setIsVerificationDone] = useState(false);
 
   const selectedMaxIncome = useMemo(() => {
     const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
@@ -131,7 +139,88 @@ export default function Home() {
   };
 
   const buildAiInsight = (scheme: Scheme) =>
-    `Matched because your age (${age}) fits ${scheme.minAge}-${scheme.maxAge}, and your selected income range (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} limit.`;
+    language === "hi"
+      ? `मैच हुआ क्योंकि आपकी आयु (${age}) ${scheme.minAge}-${scheme.maxAge} के बीच है, और आपकी चुनी हुई आय सीमा (${selectedIncomeLabel}) ${formatIncomeLimit(scheme.maxIncome)} की सीमा के भीतर है।`
+      : `Matched because your age (${age}) fits ${scheme.minAge}-${scheme.maxAge}, and your selected income range (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} limit.`;
+
+  const copy = {
+    en: {
+      heroTitle: "Find government schemes you actually qualify for.",
+      heroDescription:
+        "Scheme AI uses your profile details and smart matching to help you discover relevant government benefits in minutes, without confusion.",
+      getStarted: "Get Started",
+      howItWorks: "How it works",
+      step1: "1. Enter your basic profile details.",
+      step2: "2. Let Scheme AI identify schemes that fit your profile.",
+      step3: "3. View personalized recommendations clearly.",
+      onboardingTitle: "Quick Onboarding",
+      onboardingSubtitle:
+        "Fill these details so we can match you with suitable schemes.",
+      age: "Age",
+      income: "Income Range",
+      state: "State",
+      occupation: "Occupation",
+      submit: "Submit",
+      scanning: "Scanning schemes for you...",
+      resultTitle: "Your Eligible Schemes",
+      resultSubtitle:
+        "Based on your age and income details, these are your matches.",
+      aiInsight: "AI Insight",
+      noMatch:
+        "No schemes matched your current age and income combination. Please search again with updated details, and we will guide you further.",
+      searchAgain: "Search Again",
+      viewRequirements: "View Requirements",
+      hideRequirements: "Hide Requirements",
+      verifyWithId: "Verify with ID",
+      docsTitle: "Recommended documents for this scheme:",
+      verifyModalTitle: "Upload your ID for AI Verification",
+      verifyModalHint:
+        "Upload a document to let Scheme AI securely verify your identity details.",
+      extracting: "AI Extracting Details...",
+      success:
+        "Verification Successful: Identity and Age confirmed via [Aadhaar Redacted].",
+      close: "Close",
+    },
+    hi: {
+      heroTitle: "वे सरकारी योजनाएँ खोजें जिनके लिए आप वास्तव में पात्र हैं।",
+      heroDescription:
+        "Scheme AI आपकी प्रोफ़ाइल जानकारी और स्मार्ट मिलान का उपयोग करके कुछ ही मिनटों में आपके लिए उपयुक्त सरकारी लाभ ढूंढने में मदद करता है।",
+      getStarted: "शुरू करें",
+      howItWorks: "यह कैसे काम करता है",
+      step1: "1. अपनी बुनियादी प्रोफ़ाइल जानकारी भरें।",
+      step2: "2. Scheme AI आपके लिए उपयुक्त योजनाएँ पहचानता है।",
+      step3: "3. व्यक्तिगत सुझाव स्पष्ट रूप से देखें।",
+      onboardingTitle: "त्वरित ऑनबोर्डिंग",
+      onboardingSubtitle:
+        "इन जानकारियों को भरें ताकि हम आपके लिए उपयुक्त योजनाएँ मिला सकें।",
+      age: "आयु",
+      income: "आय सीमा",
+      state: "राज्य",
+      occupation: "पेशा",
+      submit: "सबमिट करें",
+      scanning: "आपके लिए योजनाएँ स्कैन की जा रही हैं...",
+      resultTitle: "आपके लिए पात्र योजनाएँ",
+      resultSubtitle:
+        "आपकी आयु और आय के आधार पर ये योजनाएँ आपके लिए उपयुक्त हैं।",
+      aiInsight: "AI जानकारी",
+      noMatch:
+        "आपकी वर्तमान आयु और आय के आधार पर कोई योजना नहीं मिली। कृपया विवरण बदलकर फिर से खोजें।",
+      searchAgain: "फिर से खोजें",
+      viewRequirements: "आवश्यकताएँ देखें",
+      hideRequirements: "आवश्यकताएँ छिपाएँ",
+      verifyWithId: "आईडी से सत्यापित करें",
+      docsTitle: "इस योजना के लिए सुझाए गए दस्तावेज़:",
+      verifyModalTitle: "AI सत्यापन के लिए अपनी आईडी अपलोड करें",
+      verifyModalHint:
+        "दस्तावेज़ अपलोड करें ताकि Scheme AI सुरक्षित रूप से आपकी पहचान सत्यापित कर सके।",
+      extracting: "AI विवरण निकाल रहा है...",
+      success:
+        "सत्यापन सफल: पहचान और आयु [Aadhaar Redacted] के माध्यम से पुष्टि हुई।",
+      close: "बंद करें",
+    },
+  } as const;
+
+  const t = copy[language];
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -165,37 +254,90 @@ export default function Home() {
     setIsLoading(false);
   };
 
+  const openVerifyModal = (schemeName: string) => {
+    setVerifyingSchemeName(schemeName);
+    setIsVerifyModalOpen(true);
+    setUploadProgress(0);
+    setIsExtracting(false);
+    setIsVerificationDone(false);
+  };
+
+  const closeVerifyModal = () => {
+    setIsVerifyModalOpen(false);
+    setVerifyingSchemeName("");
+    setUploadProgress(0);
+    setIsExtracting(false);
+    setIsVerificationDone(false);
+  };
+
+  const handleSimulatedUpload = () => {
+    setIsExtracting(true);
+    setUploadProgress(0);
+    setIsVerificationDone(false);
+
+    const startedAt = Date.now();
+    const intervalId = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const nextProgress = Math.min(Math.round((elapsed / 3000) * 100), 100);
+      setUploadProgress(nextProgress);
+
+      if (nextProgress >= 100) {
+        window.clearInterval(intervalId);
+        setIsExtracting(false);
+        setIsVerificationDone(true);
+      }
+    }, 120);
+  };
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 lg:px-8">
-        <div className="inline-flex w-fit items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-sky-200">
-          Scheme AI • Government Scheme Matching
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex w-fit items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-sky-200">
+            Scheme AI • Government Scheme Matching
+          </div>
+          <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setLanguage("en")}
+              className={`rounded-full px-3 py-1 font-medium transition ${
+                language === "en" ? "bg-sky-500 text-slate-950" : "text-slate-200"
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage("hi")}
+              className={`rounded-full px-3 py-1 font-medium transition ${
+                language === "hi" ? "bg-sky-500 text-slate-950" : "text-slate-200"
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
         </div>
 
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div className="space-y-6">
-            <h1 className="text-3xl font-bold leading-tight sm:text-5xl">
-              Find government schemes you actually qualify for.
-            </h1>
+            <h1 className="text-3xl font-bold leading-tight sm:text-5xl">{t.heroTitle}</h1>
             <p className="max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
-              Scheme AI uses your profile details and smart matching to help you
-              discover relevant government benefits in minutes, without
-              confusion.
+              {t.heroDescription}
             </p>
             <a
               href="#onboarding"
               className="inline-flex items-center justify-center rounded-xl bg-sky-500 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
             >
-              Get Started
+              {t.getStarted}
             </a>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-sky-500/10">
-            <h2 className="text-lg font-semibold">How it works</h2>
+            <h2 className="text-lg font-semibold">{t.howItWorks}</h2>
             <div className="mt-4 space-y-4 text-sm text-slate-200">
-              <p>1. Enter your basic profile details.</p>
-              <p>2. Let Scheme AI identify schemes that fit your profile.</p>
-              <p>3. View personalized recommendations clearly.</p>
+              <p>{t.step1}</p>
+              <p>{t.step2}</p>
+              <p>{t.step3}</p>
             </div>
           </div>
         </div>
@@ -205,14 +347,12 @@ export default function Home() {
         <div className="rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-xl sm:p-8">
           {!hasSubmitted ? (
             <>
-              <h2 className="text-2xl font-semibold">Quick Onboarding</h2>
-              <p className="mt-2 text-sm text-slate-300">
-                Fill these details so we can match you with suitable schemes.
-              </p>
+              <h2 className="text-2xl font-semibold">{t.onboardingTitle}</h2>
+              <p className="mt-2 text-sm text-slate-300">{t.onboardingSubtitle}</p>
 
               <form onSubmit={handleSubmit} className="mt-6 grid gap-5 sm:grid-cols-2">
                 <label className="flex flex-col gap-2 text-sm">
-                  <span className="font-medium text-slate-200">Age</span>
+                  <span className="font-medium text-slate-200">{t.age}</span>
                   <input
                     type="number"
                     min="1"
@@ -225,7 +365,7 @@ export default function Home() {
                 </label>
 
                 <label className="flex flex-col gap-2 text-sm">
-                  <span className="font-medium text-slate-200">Income Range</span>
+                  <span className="font-medium text-slate-200">{t.income}</span>
                   <select
                     value={incomeRange}
                     onChange={(event) => setIncomeRange(event.target.value)}
@@ -241,7 +381,7 @@ export default function Home() {
                 </label>
 
                 <label className="flex flex-col gap-2 text-sm">
-                  <span className="font-medium text-slate-200">State</span>
+                  <span className="font-medium text-slate-200">{t.state}</span>
                   <input
                     type="text"
                     placeholder="e.g. Maharashtra"
@@ -253,7 +393,7 @@ export default function Home() {
                 </label>
 
                 <label className="flex flex-col gap-2 text-sm">
-                  <span className="font-medium text-slate-200">Occupation</span>
+                  <span className="font-medium text-slate-200">{t.occupation}</span>
                   <input
                     type="text"
                     placeholder="e.g. Student"
@@ -269,50 +409,57 @@ export default function Home() {
                   disabled={isLoading}
                   className="sm:col-span-2 mt-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-400"
                 >
-                  {isLoading ? "Scanning schemes for you..." : "Submit"}
+                  {isLoading ? t.scanning : t.submit}
                 </button>
               </form>
             </>
           ) : (
             <div>
-              <h2 className="text-2xl font-semibold">Your Eligible Schemes</h2>
-              <p className="mt-2 text-sm text-slate-300">
-                Based on your age and income details, these are your matches.
-              </p>
+              <h2 className="text-2xl font-semibold">{t.resultTitle}</h2>
+              <p className="mt-2 text-sm text-slate-300">{t.resultSubtitle}</p>
 
               {eligibleSchemes.length > 0 ? (
                 <div className="mt-6 grid gap-4">
                   {eligibleSchemes.map((scheme) => (
                     <article
-                      key={scheme.name}
+                      key={scheme.name.en}
                       className="rounded-xl border border-white/10 bg-slate-950 p-4"
                     >
-                      <h3 className="text-base font-semibold text-sky-300">{scheme.name}</h3>
+                      <h3 className="text-base font-semibold text-sky-300">
+                        {scheme.name[language]}
+                      </h3>
                       <p className="mt-1 text-sm text-slate-300">{scheme.description}</p>
                       <div className="mt-3 inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
-                        AI Insight
+                        {t.aiInsight}
                       </div>
                       <p className="mt-2 text-sm text-slate-300">{buildAiInsight(scheme)}</p>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedSchemeName((current) =>
-                            current === scheme.name ? null : scheme.name,
-                          )
-                        }
-                        className="mt-4 rounded-lg border border-sky-400/50 bg-sky-500/10 px-3 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/20"
-                      >
-                        {expandedSchemeName === scheme.name
-                          ? "Hide Requirements"
-                          : "View Requirements"}
-                      </button>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedSchemeName((current) =>
+                              current === scheme.name.en ? null : scheme.name.en,
+                            )
+                          }
+                          className="rounded-lg border border-sky-400/50 bg-sky-500/10 px-3 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/20"
+                        >
+                          {expandedSchemeName === scheme.name.en
+                            ? t.hideRequirements
+                            : t.viewRequirements}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openVerifyModal(scheme.name[language])}
+                          className="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/20"
+                        >
+                          {t.verifyWithId}
+                        </button>
+                      </div>
 
-                      {expandedSchemeName === scheme.name ? (
+                      {expandedSchemeName === scheme.name.en ? (
                         <div className="mt-4 rounded-lg border border-white/10 bg-slate-900/70 p-3">
-                          <p className="text-sm font-medium text-slate-100">
-                            Recommended documents for this scheme:
-                          </p>
+                          <p className="text-sm font-medium text-slate-100">{t.docsTitle}</p>
                           <ul className="mt-2 space-y-1 text-sm text-slate-300">
                             {scheme.requiredDocuments.map((document) => (
                               <li key={document}>• {document}</li>
@@ -325,8 +472,7 @@ export default function Home() {
                 </div>
               ) : (
                 <p className="mt-6 rounded-xl border border-white/10 bg-slate-950 p-4 text-sm text-slate-300">
-                  No schemes matched your current age and income combination. Please
-                  search again with updated details, and we will guide you further.
+                  {t.noMatch}
                 </p>
               )}
 
@@ -335,12 +481,61 @@ export default function Home() {
                 onClick={handleSearchAgain}
                 className="mt-6 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
               >
-                Search Again
+                {t.searchAgain}
               </button>
             </div>
           )}
         </div>
       </section>
+
+      {isVerifyModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-slate-900 p-6 shadow-2xl">
+            <h3 className="text-lg font-semibold">{t.verifyModalTitle}</h3>
+            <p className="mt-2 text-sm text-slate-300">{t.verifyModalHint}</p>
+            <p className="mt-3 text-xs text-slate-400">{verifyingSchemeName}</p>
+
+            <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-slate-950/50 p-6 text-center text-sm text-slate-300 transition hover:border-sky-400/60">
+              <span>Click to upload ID document</span>
+              <span className="mt-1 text-xs text-slate-500">
+                PDF, JPG, or PNG (simulation only)
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                onChange={handleSimulatedUpload}
+                accept=".pdf,.png,.jpg,.jpeg"
+              />
+            </label>
+
+            {isExtracting ? (
+              <div className="mt-4">
+                <p className="text-sm font-medium text-sky-200">{t.extracting}</p>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-sky-400 transition-all duration-150"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {isVerificationDone ? (
+              <div className="mt-4 rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                {t.success}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={closeVerifyModal}
+              className="mt-5 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold transition hover:bg-white/10"
+            >
+              {t.close}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
