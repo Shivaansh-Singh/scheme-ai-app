@@ -8,6 +8,7 @@ type Scheme = {
   minAge: number;
   maxAge: number;
   maxIncome: number;
+  requiredDocuments: string[];
 };
 
 const INCOME_RANGES = [
@@ -29,6 +30,12 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 21,
     maxAge: 40,
     maxIncome: 1000000,
+    requiredDocuments: [
+      "Identity Proof (Aadhaar / Voter ID)",
+      "Income Certificate",
+      "Business Proposal Summary",
+      "Bank Account Details",
+    ],
   },
   {
     name: "Student Laptop Subsidy",
@@ -36,6 +43,12 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 16,
     maxAge: 28,
     maxIncome: 500000,
+    requiredDocuments: [
+      "Student ID Card",
+      "Identity Proof",
+      "Income Certificate",
+      "Recent Admission or Enrollment Proof",
+    ],
   },
   {
     name: "Senior Citizen Pension",
@@ -43,6 +56,12 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 60,
     maxAge: 120,
     maxIncome: 500000,
+    requiredDocuments: [
+      "Age Proof",
+      "Identity Proof",
+      "Income Certificate",
+      "Residence Proof",
+    ],
   },
   {
     name: "Skill Development Stipend",
@@ -50,6 +69,12 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 18,
     maxAge: 35,
     maxIncome: 200000,
+    requiredDocuments: [
+      "Identity Proof",
+      "Income Certificate",
+      "Skill Program Enrollment Letter",
+      "Bank Account Details",
+    ],
   },
   {
     name: "Women Entrepreneurship Support",
@@ -57,6 +82,12 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 21,
     maxAge: 50,
     maxIncome: 1000000,
+    requiredDocuments: [
+      "Identity Proof",
+      "Income Certificate",
+      "Business Activity Proof",
+      "Residence Proof",
+    ],
   },
 ];
 
@@ -68,11 +99,39 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [eligibleSchemes, setEligibleSchemes] = useState<Scheme[]>([]);
+  const [expandedSchemeName, setExpandedSchemeName] = useState<string | null>(null);
 
   const selectedMaxIncome = useMemo(() => {
     const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
     return selectedRange?.maxIncome ?? 0;
   }, [incomeRange]);
+  const selectedIncomeLabel = useMemo(() => {
+    const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
+    return selectedRange?.label ?? "";
+  }, [incomeRange]);
+
+  const formatIncomeLimit = (maxIncome: number) => {
+    if (maxIncome === Infinity) {
+      return "no specific income ceiling";
+    }
+
+    if (maxIncome === 200000) {
+      return "₹2L";
+    }
+
+    if (maxIncome === 500000) {
+      return "₹5L";
+    }
+
+    if (maxIncome === 1000000) {
+      return "₹10L";
+    }
+
+    return `₹${maxIncome.toLocaleString("en-IN")}`;
+  };
+
+  const buildAiInsight = (scheme: Scheme) =>
+    `Matched because your age (${age}) fits ${scheme.minAge}-${scheme.maxAge}, and your selected income range (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} limit.`;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,7 +154,15 @@ export default function Home() {
       setEligibleSchemes(matches);
       setHasSubmitted(true);
       setIsLoading(false);
+      setExpandedSchemeName(null);
     }, 2000);
+  };
+
+  const handleSearchAgain = () => {
+    setHasSubmitted(false);
+    setEligibleSchemes([]);
+    setExpandedSchemeName(null);
+    setIsLoading(false);
   };
 
   return (
@@ -222,14 +289,54 @@ export default function Home() {
                     >
                       <h3 className="text-base font-semibold text-sky-300">{scheme.name}</h3>
                       <p className="mt-1 text-sm text-slate-300">{scheme.description}</p>
+                      <div className="mt-3 inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
+                        AI Insight
+                      </div>
+                      <p className="mt-2 text-sm text-slate-300">{buildAiInsight(scheme)}</p>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedSchemeName((current) =>
+                            current === scheme.name ? null : scheme.name,
+                          )
+                        }
+                        className="mt-4 rounded-lg border border-sky-400/50 bg-sky-500/10 px-3 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/20"
+                      >
+                        {expandedSchemeName === scheme.name
+                          ? "Hide Requirements"
+                          : "View Requirements"}
+                      </button>
+
+                      {expandedSchemeName === scheme.name ? (
+                        <div className="mt-4 rounded-lg border border-white/10 bg-slate-900/70 p-3">
+                          <p className="text-sm font-medium text-slate-100">
+                            Recommended documents for this scheme:
+                          </p>
+                          <ul className="mt-2 space-y-1 text-sm text-slate-300">
+                            {scheme.requiredDocuments.map((document) => (
+                              <li key={document}>• {document}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
                     </article>
                   ))}
                 </div>
               ) : (
                 <p className="mt-6 rounded-xl border border-white/10 bg-slate-950 p-4 text-sm text-slate-300">
-                  No schemes matched your current age and income combination.
+                  No schemes matched your current age and income combination. Please
+                  search again with updated details, and we will guide you further.
                 </p>
               )}
+
+              <button
+                type="button"
+                onClick={handleSearchAgain}
+                className="mt-6 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+              >
+                Search Again
+              </button>
             </div>
           )}
         </div>
