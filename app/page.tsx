@@ -4,6 +4,8 @@ import { FormEvent, useMemo, useState } from "react";
 
 type Language = "en" | "hi";
 
+type GenderRequirement = "Any" | "Female";
+
 type Scheme = {
   name: { en: string; hi: string };
   description: string;
@@ -13,8 +15,12 @@ type Scheme = {
   daysRemaining: number;
   availableStates: string[];
   occupations: string[];
+  genderRequirement: GenderRequirement;
   requiredDocuments: string[];
 };
+
+const SELECT_FIELD_CLASS =
+  "rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-400";
 
 const INCOME_RANGES = [
   { value: "", label: "Select income range", maxIncome: 0 },
@@ -28,85 +34,217 @@ const INCOME_RANGES = [
   { value: "above-10-lakh", label: "Above Rs. 10 Lakh", maxIncome: Infinity },
 ];
 
-const DUMMY_SCHEMES: Scheme[] = [
+const OCCUPATION_OPTIONS = [
+  { value: "", labelEn: "Select occupation", labelHi: "पेशा चुनें" },
+  { value: "Student", labelEn: "Student", labelHi: "छात्र" },
+  { value: "Farmer", labelEn: "Farmer", labelHi: "किसान" },
   {
-    name: { en: "National Startup Grant", hi: "राष्ट्रीय स्टार्टअप अनुदान" },
-    description: "Funding support for young entrepreneurs starting new ventures.",
-    minAge: 21,
-    maxAge: 40,
-    maxIncome: 1000000,
-    daysRemaining: 22,
+    value: "Self-Employed / Business",
+    labelEn: "Self-Employed / Business",
+    labelHi: "स्वरोजगार / व्यवसाय",
+  },
+  {
+    value: "Salaried / Employed",
+    labelEn: "Salaried / Employed",
+    labelHi: "वेतनभोगी / नौकरीपेशा",
+  },
+  { value: "Unemployed", labelEn: "Unemployed", labelHi: "बेरोजगार" },
+  { value: "Homemaker", labelEn: "Homemaker", labelHi: "गृहिणी" },
+  {
+    value: "Retired / Pensioner",
+    labelEn: "Retired / Pensioner",
+    labelHi: "सेवानिवृत्त / पेंशनभोगी",
+  },
+];
+
+const GENDER_OPTIONS = [
+  { value: "", labelEn: "Select gender", labelHi: "लिंग चुनें" },
+  { value: "Male", labelEn: "Male", labelHi: "पुरुष" },
+  { value: "Female", labelEn: "Female", labelHi: "महिला" },
+  { value: "Other", labelEn: "Other", labelHi: "अन्य" },
+];
+
+const GOVERNMENT_SCHEMES: Scheme[] = [
+  {
+    name: { en: "PM-KISAN", hi: "पीएम-किसान" },
+    description:
+      "Direct income support for eligible farmer families with cultivable land holdings.",
+    minAge: 18,
+    maxAge: 59,
+    maxIncome: 600000,
+    daysRemaining: 21,
     availableStates: ["All India"],
-    occupations: ["Entrepreneur", "Self-Employed", "Any"],
+    occupations: ["Farmer"],
+    genderRequirement: "Any",
     requiredDocuments: [
-      "Identity Proof (Aadhaar / Voter ID)",
-      "Income Certificate",
-      "Business Proposal Summary",
-      "Bank Account Details",
+      "Land ownership records",
+      "Bank account details linked with Aadhaar",
+      "Identity proof",
     ],
   },
   {
-    name: { en: "Student Laptop Subsidy", hi: "छात्र लैपटॉप सब्सिडी" },
-    description: "Financial support for students to buy a laptop for studies.",
+    name: { en: "Namo Drone Didi", hi: "नमो ड्रोन दीदी" },
+    description:
+      "Support for rural women to operate drones for agricultural applications.",
+    minAge: 21,
+    maxAge: 50,
+    maxIncome: 900000,
+    daysRemaining: 11,
+    availableStates: ["All India"],
+    occupations: ["Farmer", "Self-Employed / Business"],
+    genderRequirement: "Female",
+    requiredDocuments: [
+      "Women-led enterprise / SHG linkage proof",
+      "Training participation certificate (where applicable)",
+      "Identity proof",
+      "Bank account details",
+    ],
+  },
+  {
+    name: { en: "Mudra Yojana", hi: "मुद्रा योजना" },
+    description:
+      "Collateral-free loans for micro and small enterprises under Shishu, Kishor, and Tarun categories.",
+    minAge: 21,
+    maxAge: 65,
+    maxIncome: Infinity,
+    daysRemaining: 17,
+    availableStates: ["All India"],
+    occupations: ["Self-Employed / Business"],
+    genderRequirement: "Any",
+    requiredDocuments: [
+      "Business profile / project outline",
+      "Identity proof",
+      "Address proof",
+      "Bank statements (last 6 months, if requested)",
+    ],
+  },
+  {
+    name: { en: "Atal Pension Yojana", hi: "अटल पेंशन योजना" },
+    description:
+      "Defined pension benefit scheme promoting voluntary savings for retirement security.",
+    minAge: 45,
+    maxAge: 65,
+    maxIncome: 1500000,
+    daysRemaining: 45,
+    availableStates: ["All India"],
+    occupations: ["Retired / Pensioner"],
+    genderRequirement: "Any",
+    requiredDocuments: [
+      "APY subscriber form",
+      "Bank account with auto-debit mandate",
+      "Identity proof",
+      "Age proof",
+    ],
+  },
+  {
+    name: { en: "Post-Matric Scholarship", hi: "पोस्ट-मैट्रिक छात्रवृत्ति" },
+    description:
+      "Financial assistance for students pursuing post-matric education from recognised institutions.",
     minAge: 16,
-    maxAge: 28,
-    maxIncome: 500000,
-    daysRemaining: 8,
+    maxAge: 30,
+    maxIncome: 250000,
+    daysRemaining: 9,
     availableStates: ["All India"],
     occupations: ["Student"],
+    genderRequirement: "Any",
     requiredDocuments: [
-      "Student ID Card",
-      "Identity Proof",
-      "Income Certificate",
-      "Recent Admission or Enrollment Proof",
+      "Income certificate",
+      "Caste / category certificate (if applicable)",
+      "Educational institution bonafide certificate",
+      "Bank account details",
     ],
   },
   {
-    name: { en: "Senior Citizen Pension", hi: "वरिष्ठ नागरिक पेंशन" },
-    description: "Monthly pension support for elderly citizens with limited income.",
-    minAge: 60,
-    maxAge: 120,
-    maxIncome: 500000,
-    daysRemaining: 2,
+    name: { en: "Stand-Up India", hi: "स्टैंड-अप इंडिया" },
+    description:
+      "Bank loans for greenfield enterprises by women borrowers or SC/ST promoters.",
+    minAge: 21,
+    maxAge: 55,
+    maxIncome: Infinity,
+    daysRemaining: 5,
     availableStates: ["All India"],
-    occupations: ["Retired", "Any"],
+    occupations: ["Self-Employed / Business"],
+    genderRequirement: "Female",
     requiredDocuments: [
-      "Age Proof",
-      "Identity Proof",
-      "Income Certificate",
-      "Residence Proof",
+      "Business plan / project report",
+      "Identity proof",
+      "Collateral documents as per bank norms",
+      "Educational qualification proof",
+    ],
+  },
+  {
+    name: { en: "PM Matru Vandana Yojana", hi: "पीएम मातृ वंदना योजना" },
+    description:
+      "Conditional maternity benefit for first pregnancy / childbirth under ministry norms.",
+    minAge: 19,
+    maxAge: 44,
+    maxIncome: 1200000,
+    daysRemaining: 13,
+    availableStates: ["All India"],
+    occupations: ["Homemaker", "Unemployed", "Salaried / Employed"],
+    genderRequirement: "Female",
+    requiredDocuments: [
+      "MCP card / ANM registration",
+      "Identity proof",
+      "Bank account details",
+      "Self-declaration as per scheme guidelines",
+    ],
+  },
+  {
+    name: { en: "MGNREGA", hi: "मनरेगा" },
+    description:
+      "Guaranteed wage employment on rural public works for households seeking manual work.",
+    minAge: 18,
+    maxAge: 59,
+    maxIncome: 450000,
+    daysRemaining: 365,
+    availableStates: ["All India"],
+    occupations: ["Unemployed", "Farmer"],
+    genderRequirement: "Any",
+    requiredDocuments: [
+      "Job card application form",
+      "Identity proof",
+      "Household details",
+      "Photograph for job card",
     ],
   },
   {
     name: { en: "Skill Development Stipend", hi: "कौशल विकास वजीफा" },
-    description: "Stipend for individuals enrolling in government skill programs.",
-    minAge: 18,
+    description:
+      "Financial support for candidates undergoing recognised skill training programmes.",
+    minAge: 17,
     maxAge: 35,
-    maxIncome: 200000,
-    daysRemaining: 14,
-    availableStates: ["Maharashtra", "Karnataka", "All India"],
-    occupations: ["Student", "Job Seeker", "Any"],
+    maxIncome: 320000,
+    daysRemaining: 7,
+    availableStates: ["All India"],
+    occupations: ["Unemployed", "Student"],
+    genderRequirement: "Any",
     requiredDocuments: [
-      "Identity Proof",
-      "Income Certificate",
-      "Skill Program Enrollment Letter",
-      "Bank Account Details",
+      "Training centre enrolment proof",
+      "Bank account details",
+      "Identity proof",
+      "Income certificate",
     ],
   },
   {
-    name: { en: "Women Entrepreneurship Support", hi: "महिला उद्यमिता सहायता" },
-    description: "Seed support for women-led small businesses and self-employment.",
-    minAge: 21,
-    maxAge: 50,
-    maxIncome: 1000000,
-    daysRemaining: 6,
-    availableStates: ["Maharashtra", "Gujarat", "All India"],
-    occupations: ["Entrepreneur", "Self-Employed", "Any"],
+    name: {
+      en: "Senior Citizen Savings Scheme",
+      hi: "वरिष्ठ नागरिक बचत योजना",
+    },
+    description:
+      "Government-backed savings instrument offering assured returns for senior citizens.",
+    minAge: 60,
+    maxAge: 95,
+    maxIncome: Infinity,
+    daysRemaining: 28,
+    availableStates: ["All India"],
+    occupations: ["Retired / Pensioner"],
+    genderRequirement: "Any",
     requiredDocuments: [
-      "Identity Proof",
-      "Income Certificate",
-      "Business Activity Proof",
-      "Residence Proof",
+      "Age proof",
+      "Identity proof",
+      "Permanent account number (PAN)",
+      "Passport-size photographs",
     ],
   },
 ];
@@ -117,6 +255,7 @@ export default function Home() {
   const [incomeRange, setIncomeRange] = useState("");
   const [stateName, setStateName] = useState("");
   const [occupation, setOccupation] = useState("");
+  const [gender, setGender] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [eligibleSchemes, setEligibleSchemes] = useState<Scheme[]>([]);
@@ -128,6 +267,9 @@ export default function Home() {
   const [isVerificationDone, setIsVerificationDone] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
+  const [isNotifyModalOpen, setIsNotifyModalOpen] = useState(false);
+  const [notifyPhoneDraft, setNotifyPhoneDraft] = useState("");
 
   const selectedMaxIncome = useMemo(() => {
     const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
@@ -140,19 +282,47 @@ export default function Home() {
 
   const formatIncomeLimit = (maxIncome: number) => {
     if (maxIncome === Infinity) {
-      return "no specific income ceiling";
+      return language === "hi" ? "कोई विशेष आय सीमा नहीं" : "no specific income ceiling";
     }
 
     if (maxIncome === 200000) {
       return "₹2L";
     }
 
+    if (maxIncome === 250000) {
+      return "₹2.5L";
+    }
+
+    if (maxIncome === 320000) {
+      return "₹3.2L";
+    }
+
+    if (maxIncome === 450000) {
+      return "₹4.5L";
+    }
+
     if (maxIncome === 500000) {
       return "₹5L";
     }
 
+    if (maxIncome === 600000) {
+      return "₹6L";
+    }
+
+    if (maxIncome === 900000) {
+      return "₹9L";
+    }
+
     if (maxIncome === 1000000) {
       return "₹10L";
+    }
+
+    if (maxIncome === 1200000) {
+      return "₹12L";
+    }
+
+    if (maxIncome === 1500000) {
+      return "₹15L";
     }
 
     return `₹${maxIncome.toLocaleString("en-IN")}`;
@@ -160,36 +330,82 @@ export default function Home() {
 
   const normalizedOccupation = occupation.trim();
   const normalizedState = stateName.trim();
+  const normalizedGender = gender.trim();
+
   const profileRole = useMemo(() => {
-    const occupationValue = occupation.trim().toLowerCase();
-    if (
-      occupationValue.includes("entrepreneur") ||
-      occupationValue.includes("business") ||
-      occupationValue.includes("self")
-    ) {
-      return language === "hi" ? "व्यवसाय मालिक" : "Business Owner";
+    switch (occupation) {
+      case "Student":
+        return language === "hi" ? "छात्र" : "Student";
+      case "Farmer":
+        return language === "hi" ? "किसान" : "Farmer";
+      case "Self-Employed / Business":
+        return language === "hi" ? "स्वरोजगार व्यक्ति" : "Business Owner";
+      case "Salaried / Employed":
+        return language === "hi" ? "वेतनभोगी" : "Salaried Professional";
+      case "Unemployed":
+        return language === "hi" ? "बेरोजगार व्यक्ति" : "Job Seeker";
+      case "Homemaker":
+        return language === "hi" ? "गृहिणी" : "Homemaker";
+      case "Retired / Pensioner":
+        return language === "hi" ? "सेवानिवृत्त व्यक्ति" : "Retired Citizen";
+      default:
+        return language === "hi" ? "उपयोगकर्ता" : "Citizen";
     }
-
-    return language === "hi" ? "छात्र" : "Student";
   }, [occupation, language]);
+
   const suggestedScheme = useMemo(() => {
-    const occupationValue = occupation.trim().toLowerCase();
-    const isBusinessOwner =
-      occupationValue.includes("entrepreneur") ||
-      occupationValue.includes("business") ||
-      occupationValue.includes("self");
-
-    if (isBusinessOwner) {
-      return language === "hi" ? "राष्ट्रीय स्टार्टअप अनुदान" : "National Startup Grant";
+    switch (occupation) {
+      case "Farmer":
+        return language === "hi" ? "पीएम-किसान" : "PM-KISAN";
+      case "Self-Employed / Business":
+        return language === "hi" ? "मुद्रा योजना" : "Mudra Yojana";
+      case "Student":
+        return language === "hi" ? "पोस्ट-मैट्रिक छात्रवृत्ति" : "Post-Matric Scholarship";
+      case "Unemployed":
+        return language === "hi" ? "मनरेगा" : "MGNREGA";
+      default:
+        return language === "hi" ? "कौशल विकास वजीफा" : "Skill Development Stipend";
     }
-
-    return language === "hi" ? "छात्र लैपटॉप सब्सिडी" : "Student Laptop Subsidy";
   }, [occupation, language]);
 
-  const buildAiInsight = (scheme: Scheme) =>
-    language === "hi"
-      ? `मैच हुआ क्योंकि आप ${normalizedState || "आपके राज्य"} में ${normalizedOccupation || "आपके पेशे"} से जुड़े हैं, आपकी आयु (${age}) ${scheme.minAge}-${scheme.maxAge} के बीच है, और आपकी चुनी हुई आय सीमा (${selectedIncomeLabel}) ${formatIncomeLimit(scheme.maxIncome)} की सीमा के भीतर है।`
-      : `Matched because you are a ${normalizedOccupation || "profiled citizen"} in ${normalizedState || "your state"}, your age (${age}) fits ${scheme.minAge}-${scheme.maxAge}, and your selected income range (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} limit.`;
+  const genderMatchesScheme = (scheme: Scheme, userGender: string) => {
+    if (scheme.genderRequirement === "Any") {
+      return true;
+    }
+    if (scheme.genderRequirement === "Female") {
+      return userGender === "Female";
+    }
+    return true;
+  };
+
+  const buildAiInsight = (scheme: Scheme) => {
+    const genderPhrase =
+      normalizedGender === "Female"
+        ? language === "hi"
+          ? "महिला"
+          : "Female"
+        : normalizedGender === "Male"
+          ? language === "hi"
+            ? "पुरुष"
+            : "Male"
+          : normalizedGender === "Other"
+            ? language === "hi"
+              ? "अन्य लिंग के"
+              : "Other-gender"
+            : language === "hi"
+              ? "प्रोफाइल किए गए"
+              : "profiled";
+
+    const occPhrase =
+      normalizedOccupation ||
+      (language === "hi" ? "नागरिक" : "citizen");
+
+    if (language === "hi") {
+      return `मैच हुआ क्योंकि आप ${genderPhrase} ${occPhrase} हैं और ${normalizedState || "आपके राज्य"} से हैं। आपकी आयु (${age}) योजना की सीमा (${scheme.minAge}-${scheme.maxAge}) में है, आय सीमा (${selectedIncomeLabel}) ${formatIncomeLimit(scheme.maxIncome)} के भीतर है, और लिंग व पेशा इस योजना की शर्तों से मेल खाते हैं।`;
+    }
+
+    return `Matched because you are a ${genderPhrase} ${occPhrase} in ${normalizedState || "your state"}. Your age (${age}) falls within ${scheme.minAge}-${scheme.maxAge}, your income band (${selectedIncomeLabel}) is within the ${formatIncomeLimit(scheme.maxIncome)} threshold, and your gender and occupation align with this programme's eligibility rules.`;
+  };
 
   const copy = {
     en: {
@@ -198,8 +414,6 @@ export default function Home() {
         "Scheme AI uses your profile details and smart matching to help you discover relevant government benefits in minutes, without confusion.",
       getStarted: "Get Started",
       howItWorks: "How it works",
-      statusBar:
-        "Agent Status: Scanning MyGov, National Scholarship Portal, and 4 other sources for updates...",
       step1: "1. Enter your basic profile details.",
       step2: "2. Let Scheme AI identify schemes that fit your profile.",
       step3: "3. View personalized recommendations clearly.",
@@ -210,14 +424,15 @@ export default function Home() {
       income: "Income Range",
       state: "State",
       occupation: "Occupation",
+      gender: "Gender",
       submit: "Submit",
-      scanning: "Scanning schemes for you...",
+      scanning: "Live scan in progress — comparing databases…",
       resultTitle: "Your Eligible Schemes",
       resultSubtitle:
-        "Based on your age and income details, these are your matches.",
+        "Based on your age, income, gender, occupation, and state, these programmes fit your profile.",
       aiInsight: "AI Insight",
       noMatch:
-        "No schemes matched your current age and income combination. Please search again with updated details, and we will guide you further.",
+        "No schemes matched your full profile yet. Adjust age, income, gender, occupation, or state and run another scan.",
       searchAgain: "Search Again",
       viewRequirements: "View Requirements",
       hideRequirements: "Hide Requirements",
@@ -233,6 +448,11 @@ export default function Home() {
       notifyMe: "Notify Me",
       notifySuccess:
         "Agent Activated: We will alert you via WhatsApp 48 hours before this deadline.",
+      notifyModalTitle: "Where should the Agent send updates?",
+      notifyModalHint:
+        "Enter the WhatsApp number where you would like proactive deadline reminders.",
+      whatsappPlaceholder: "+91 98765 43210",
+      saveActivate: "Save & Activate",
       close: "Close",
       assistantTitle: "AI Assistant",
       assistantPrompt:
@@ -244,8 +464,6 @@ export default function Home() {
         "Scheme AI आपकी प्रोफ़ाइल जानकारी और स्मार्ट मिलान का उपयोग करके कुछ ही मिनटों में आपके लिए उपयुक्त सरकारी लाभ ढूंढने में मदद करता है।",
       getStarted: "शुरू करें",
       howItWorks: "यह कैसे काम करता है",
-      statusBar:
-        "एजेंट स्थिति: MyGov, National Scholarship Portal और 4 अन्य स्रोतों से अपडेट स्कैन किए जा रहे हैं...",
       step1: "1. अपनी बुनियादी प्रोफ़ाइल जानकारी भरें।",
       step2: "2. Scheme AI आपके लिए उपयुक्त योजनाएँ पहचानता है।",
       step3: "3. व्यक्तिगत सुझाव स्पष्ट रूप से देखें।",
@@ -256,14 +474,15 @@ export default function Home() {
       income: "आय सीमा",
       state: "राज्य",
       occupation: "पेशा",
+      gender: "लिंग",
       submit: "सबमिट करें",
-      scanning: "आपके लिए योजनाएँ स्कैन की जा रही हैं...",
+      scanning: "लाइव स्कैन — डेटाबेस से तुलना की जा रही है…",
       resultTitle: "आपके लिए पात्र योजनाएँ",
       resultSubtitle:
-        "आपकी आयु और आय के आधार पर ये योजनाएँ आपके लिए उपयुक्त हैं।",
+        "आयु, आय, लिंग, पेशा और राज्य के आधार पर ये कार्यक्रम उपयुक्त हैं।",
       aiInsight: "AI जानकारी",
       noMatch:
-        "आपकी वर्तमान आयु और आय के आधार पर कोई योजना नहीं मिली। कृपया विवरण बदलकर फिर से खोजें।",
+        "आपकी पूरी प्रोफ़ाइल से कोई योजना मेल नहीं खाई। विवरण बदलकर फिर से स्कैन करें।",
       searchAgain: "फिर से खोजें",
       viewRequirements: "आवश्यकताएँ देखें",
       hideRequirements: "आवश्यकताएँ छिपाएँ",
@@ -279,6 +498,11 @@ export default function Home() {
       notifyMe: "मुझे सूचित करें",
       notifySuccess:
         "एजेंट सक्रिय: हम इस समय-सीमा से 48 घंटे पहले आपको WhatsApp पर सूचित करेंगे।",
+      notifyModalTitle: "एजेंट अपडेट कहाँ भेजे?",
+      notifyModalHint:
+        "वह WhatsApp नंबर दर्ज करें जहाँ आप समय पर रिमाइंडर चाहते हैं।",
+      whatsappPlaceholder: "+91 98765 43210",
+      saveActivate: "सहेजें और सक्रिय करें",
       close: "बंद करें",
       assistantTitle: "AI सहायक",
       assistantPrompt:
@@ -296,32 +520,29 @@ export default function Home() {
     event.preventDefault();
 
     const numericAge = Number(age);
-    if (!numericAge || !incomeRange) {
+    if (!numericAge || !incomeRange || !occupation || !gender) {
       return;
     }
 
     setIsLoading(true);
 
     window.setTimeout(() => {
-      const normalizedState = stateName.trim().toLowerCase();
-      const normalizedOccupation = occupation.trim().toLowerCase();
+      const normalizedStateLower = stateName.trim().toLowerCase();
 
-      const matches = DUMMY_SCHEMES.filter(
-        (scheme) =>
-          numericAge >= scheme.minAge &&
-          numericAge <= scheme.maxAge &&
-          selectedMaxIncome <= scheme.maxIncome &&
-          scheme.availableStates.some(
-            (schemeState) =>
-              schemeState.toLowerCase() === "all india" ||
-              schemeState.toLowerCase() === normalizedState,
-          ) &&
-          scheme.occupations.some(
-            (schemeOccupation) =>
-              schemeOccupation.toLowerCase() === "any" ||
-              schemeOccupation.toLowerCase() === normalizedOccupation,
-          ),
-      );
+      const matches = GOVERNMENT_SCHEMES.filter((scheme) => {
+        const ageOk =
+          numericAge >= scheme.minAge && numericAge <= scheme.maxAge;
+        const incomeOk = selectedMaxIncome <= scheme.maxIncome;
+        const stateOk = scheme.availableStates.some(
+          (schemeState) =>
+            schemeState.toLowerCase() === "all india" ||
+            schemeState.toLowerCase() === normalizedStateLower,
+        );
+        const occupationOk = scheme.occupations.includes(occupation);
+        const genderOk = genderMatchesScheme(scheme, gender);
+
+        return ageOk && incomeOk && stateOk && occupationOk && genderOk;
+      });
 
       setEligibleSchemes(matches);
       setHasSubmitted(true);
@@ -388,11 +609,36 @@ export default function Home() {
     }, 120);
   };
 
-  const handleNotifyMe = () => {
+  const showNotifyToast = () => {
     setToastMessage(t.notifySuccess);
     window.setTimeout(() => {
       setToastMessage("");
     }, 2600);
+  };
+
+  const handleNotifyMe = () => {
+    if (whatsappPhone.trim()) {
+      showNotifyToast();
+      return;
+    }
+    setNotifyPhoneDraft("");
+    setIsNotifyModalOpen(true);
+  };
+
+  const handleSaveNotifyPhone = () => {
+    const trimmed = notifyPhoneDraft.trim();
+    if (!trimmed) {
+      return;
+    }
+    setWhatsappPhone(trimmed);
+    setIsNotifyModalOpen(false);
+    setNotifyPhoneDraft("");
+    showNotifyToast();
+  };
+
+  const closeNotifyModal = () => {
+    setIsNotifyModalOpen(false);
+    setNotifyPhoneDraft("");
   };
 
   return (
@@ -422,12 +668,6 @@ export default function Home() {
               हिन्दी
             </button>
           </div>
-        </div>
-
-        <div className="w-full overflow-hidden rounded-full border border-sky-400/30 bg-sky-500/10 px-4 py-1.5">
-          <p className="animate-pulse text-center text-xs font-medium text-sky-200">
-            {t.statusBar}
-          </p>
         </div>
 
         <div className="grid items-center gap-10 lg:grid-cols-2">
@@ -481,7 +721,7 @@ export default function Home() {
                   <select
                     value={incomeRange}
                     onChange={(event) => setIncomeRange(event.target.value)}
-                    className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-sky-400"
+                    className={SELECT_FIELD_CLASS}
                     required
                   >
                     {INCOME_RANGES.map((range) => (
@@ -506,14 +746,34 @@ export default function Home() {
 
                 <label className="flex flex-col gap-2 text-sm">
                   <span className="font-medium text-slate-200">{t.occupation}</span>
-                  <input
-                    type="text"
-                    placeholder="e.g. Student"
+                  <select
                     value={occupation}
                     onChange={(event) => setOccupation(event.target.value)}
-                    className="rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
+                    className={SELECT_FIELD_CLASS}
                     required
-                  />
+                  >
+                    {OCCUPATION_OPTIONS.map((opt) => (
+                      <option key={opt.value || "empty"} value={opt.value}>
+                        {language === "hi" ? opt.labelHi : opt.labelEn}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-2 text-sm">
+                  <span className="font-medium text-slate-200">{t.gender}</span>
+                  <select
+                    value={gender}
+                    onChange={(event) => setGender(event.target.value)}
+                    className={SELECT_FIELD_CLASS}
+                    required
+                  >
+                    {GENDER_OPTIONS.map((opt) => (
+                      <option key={opt.value || "empty"} value={opt.value}>
+                        {language === "hi" ? opt.labelHi : opt.labelEn}
+                      </option>
+                    ))}
+                  </select>
                 </label>
 
                 <button
@@ -544,7 +804,8 @@ export default function Home() {
                         <span
                           className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${getDeadlineBadgeClasses(scheme.daysRemaining)}`}
                         >
-                          {t.endsIn} {scheme.daysRemaining} {language === "hi" ? "दिन" : "days"}
+                          {t.endsIn} {scheme.daysRemaining}{" "}
+                          {language === "hi" ? "दिन" : "days"}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-300">{scheme.description}</p>
@@ -659,6 +920,39 @@ export default function Home() {
             >
               {t.close}
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {isNotifyModalOpen ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 px-4">
+          <div className="w-full max-w-md rounded-2xl border border-violet-400/25 bg-slate-900 p-6 shadow-2xl">
+            <h3 className="text-lg font-semibold text-violet-100">{t.notifyModalTitle}</h3>
+            <p className="mt-2 text-sm text-slate-300">{t.notifyModalHint}</p>
+            <input
+              type="tel"
+              value={notifyPhoneDraft}
+              onChange={(event) => setNotifyPhoneDraft(event.target.value)}
+              placeholder={t.whatsappPlaceholder}
+              className="mt-4 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-400"
+              autoComplete="tel"
+            />
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={handleSaveNotifyPhone}
+                className="flex-1 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+              >
+                {t.saveActivate}
+              </button>
+              <button
+                type="button"
+                onClick={closeNotifyModal}
+                className="flex-1 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
+              >
+                {t.close}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
