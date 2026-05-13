@@ -10,6 +10,9 @@ type Scheme = {
   minAge: number;
   maxAge: number;
   maxIncome: number;
+  daysRemaining: number;
+  availableStates: string[];
+  occupations: string[];
   requiredDocuments: string[];
 };
 
@@ -32,6 +35,9 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 21,
     maxAge: 40,
     maxIncome: 1000000,
+    daysRemaining: 22,
+    availableStates: ["All India"],
+    occupations: ["Entrepreneur", "Self-Employed", "Any"],
     requiredDocuments: [
       "Identity Proof (Aadhaar / Voter ID)",
       "Income Certificate",
@@ -45,6 +51,9 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 16,
     maxAge: 28,
     maxIncome: 500000,
+    daysRemaining: 8,
+    availableStates: ["All India"],
+    occupations: ["Student"],
     requiredDocuments: [
       "Student ID Card",
       "Identity Proof",
@@ -58,6 +67,9 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 60,
     maxAge: 120,
     maxIncome: 500000,
+    daysRemaining: 2,
+    availableStates: ["All India"],
+    occupations: ["Retired", "Any"],
     requiredDocuments: [
       "Age Proof",
       "Identity Proof",
@@ -71,6 +83,9 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 18,
     maxAge: 35,
     maxIncome: 200000,
+    daysRemaining: 14,
+    availableStates: ["Maharashtra", "Karnataka", "All India"],
+    occupations: ["Student", "Job Seeker", "Any"],
     requiredDocuments: [
       "Identity Proof",
       "Income Certificate",
@@ -84,6 +99,9 @@ const DUMMY_SCHEMES: Scheme[] = [
     minAge: 21,
     maxAge: 50,
     maxIncome: 1000000,
+    daysRemaining: 6,
+    availableStates: ["Maharashtra", "Gujarat", "All India"],
+    occupations: ["Entrepreneur", "Self-Employed", "Any"],
     requiredDocuments: [
       "Identity Proof",
       "Income Certificate",
@@ -108,6 +126,7 @@ export default function Home() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isVerificationDone, setIsVerificationDone] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
 
   const selectedMaxIncome = useMemo(() => {
     const selectedRange = INCOME_RANGES.find((range) => range.value === incomeRange);
@@ -173,12 +192,16 @@ export default function Home() {
       hideRequirements: "Hide Requirements",
       verifyWithId: "Verify with ID",
       docsTitle: "Recommended documents for this scheme:",
+      endsIn: "Ends in",
       verifyModalTitle: "Upload your ID for AI Verification",
       verifyModalHint:
         "Upload a document to let Scheme AI securely verify your identity details.",
       extracting: "AI Extracting Details...",
       success:
         "Verification Successful: Identity and Age confirmed via [Aadhaar Redacted].",
+      notifyMe: "Notify Me",
+      notifySuccess:
+        "Agent Activated: We will alert you via WhatsApp 48 hours before this deadline.",
       close: "Close",
     },
     hi: {
@@ -210,12 +233,16 @@ export default function Home() {
       hideRequirements: "आवश्यकताएँ छिपाएँ",
       verifyWithId: "आईडी से सत्यापित करें",
       docsTitle: "इस योजना के लिए सुझाए गए दस्तावेज़:",
+      endsIn: "समाप्ति",
       verifyModalTitle: "AI सत्यापन के लिए अपनी आईडी अपलोड करें",
       verifyModalHint:
         "दस्तावेज़ अपलोड करें ताकि Scheme AI सुरक्षित रूप से आपकी पहचान सत्यापित कर सके।",
       extracting: "AI विवरण निकाल रहा है...",
       success:
         "सत्यापन सफल: पहचान और आयु [Aadhaar Redacted] के माध्यम से पुष्टि हुई।",
+      notifyMe: "मुझे सूचित करें",
+      notifySuccess:
+        "एजेंट सक्रिय: हम इस समय-सीमा से 48 घंटे पहले आपको WhatsApp पर सूचित करेंगे।",
       close: "बंद करें",
     },
   } as const;
@@ -233,11 +260,24 @@ export default function Home() {
     setIsLoading(true);
 
     window.setTimeout(() => {
+      const normalizedState = stateName.trim().toLowerCase();
+      const normalizedOccupation = occupation.trim().toLowerCase();
+
       const matches = DUMMY_SCHEMES.filter(
         (scheme) =>
           numericAge >= scheme.minAge &&
           numericAge <= scheme.maxAge &&
-          selectedMaxIncome <= scheme.maxIncome,
+          selectedMaxIncome <= scheme.maxIncome &&
+          scheme.availableStates.some(
+            (schemeState) =>
+              schemeState.toLowerCase() === "all india" ||
+              schemeState.toLowerCase() === normalizedState,
+          ) &&
+          scheme.occupations.some(
+            (schemeOccupation) =>
+              schemeOccupation.toLowerCase() === "any" ||
+              schemeOccupation.toLowerCase() === normalizedOccupation,
+          ),
       );
 
       setEligibleSchemes(matches);
@@ -245,6 +285,22 @@ export default function Home() {
       setIsLoading(false);
       setExpandedSchemeName(null);
     }, 2000);
+  };
+
+  const getDeadlineBadgeClasses = (daysRemaining: number) => {
+    if (daysRemaining < 3) {
+      return "border-red-400/40 bg-red-500/10 text-red-200";
+    }
+
+    if (daysRemaining < 10) {
+      return "border-amber-400/40 bg-amber-500/10 text-amber-200";
+    }
+
+    if (daysRemaining > 15) {
+      return "border-emerald-400/40 bg-emerald-500/10 text-emerald-200";
+    }
+
+    return "border-slate-400/40 bg-slate-500/10 text-slate-200";
   };
 
   const handleSearchAgain = () => {
@@ -287,6 +343,13 @@ export default function Home() {
         setIsVerificationDone(true);
       }
     }, 120);
+  };
+
+  const handleNotifyMe = () => {
+    setToastMessage(t.notifySuccess);
+    window.setTimeout(() => {
+      setToastMessage("");
+    }, 2600);
   };
 
   return (
@@ -425,9 +488,16 @@ export default function Home() {
                       key={scheme.name.en}
                       className="rounded-xl border border-white/10 bg-slate-950 p-4"
                     >
-                      <h3 className="text-base font-semibold text-sky-300">
-                        {scheme.name[language]}
-                      </h3>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-base font-semibold text-sky-300">
+                          {scheme.name[language]}
+                        </h3>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${getDeadlineBadgeClasses(scheme.daysRemaining)}`}
+                        >
+                          {t.endsIn} {scheme.daysRemaining} {language === "hi" ? "दिन" : "days"}
+                        </span>
+                      </div>
                       <p className="mt-1 text-sm text-slate-300">{scheme.description}</p>
                       <div className="mt-3 inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
                         {t.aiInsight}
@@ -454,6 +524,13 @@ export default function Home() {
                           className="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/20"
                         >
                           {t.verifyWithId}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNotifyMe}
+                          className="rounded-lg border border-violet-400/40 bg-violet-500/10 px-3 py-2 text-sm font-medium text-violet-200 transition hover:bg-violet-500/20"
+                        >
+                          {t.notifyMe}
                         </button>
                       </div>
 
@@ -534,6 +611,12 @@ export default function Home() {
               {t.close}
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {toastMessage ? (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-violet-400/30 bg-slate-900/95 px-4 py-3 text-sm text-violet-100 shadow-xl">
+          {toastMessage}
         </div>
       ) : null}
     </main>
