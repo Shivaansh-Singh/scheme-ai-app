@@ -172,6 +172,19 @@ export default function Home() {
 
     return language === "hi" ? "छात्र" : "Student";
   }, [occupation, language]);
+  const suggestedScheme = useMemo(() => {
+    const occupationValue = occupation.trim().toLowerCase();
+    const isBusinessOwner =
+      occupationValue.includes("entrepreneur") ||
+      occupationValue.includes("business") ||
+      occupationValue.includes("self");
+
+    if (isBusinessOwner) {
+      return language === "hi" ? "राष्ट्रीय स्टार्टअप अनुदान" : "National Startup Grant";
+    }
+
+    return language === "hi" ? "छात्र लैपटॉप सब्सिडी" : "Student Laptop Subsidy";
+  }, [occupation, language]);
 
   const buildAiInsight = (scheme: Scheme) =>
     language === "hi"
@@ -223,7 +236,7 @@ export default function Home() {
       close: "Close",
       assistantTitle: "AI Assistant",
       assistantPrompt:
-        "Hello! I noticed you are a {role} from {state}. Would you like me to help you draft the application for the Student Laptop Subsidy?",
+        "Hello! I noticed you are a {role} from {state}. Would you like me to help you draft the application for the {scheme}?",
     },
     hi: {
       heroTitle: "वे सरकारी योजनाएँ खोजें जिनके लिए आप वास्तव में पात्र हैं।",
@@ -269,14 +282,15 @@ export default function Home() {
       close: "बंद करें",
       assistantTitle: "AI सहायक",
       assistantPrompt:
-        "नमस्ते! मैंने देखा कि आप {state} से एक {role} हैं। क्या आप चाहेंगे कि मैं Student Laptop Subsidy के लिए आवेदन ड्राफ्ट करने में मदद करूँ?",
+        "नमस्ते! मैंने देखा कि आप {state} से एक {role} हैं। क्या आप चाहेंगे कि मैं {scheme} के लिए आवेदन ड्राफ्ट करने में मदद करूँ?",
     },
   } as const;
 
   const t = copy[language];
   const assistantMessage = t.assistantPrompt
     .replace("{role}", profileRole)
-    .replace("{state}", normalizedState || (language === "hi" ? "आपके राज्य" : "your state"));
+    .replace("{state}", normalizedState || (language === "hi" ? "आपके राज्य" : "your state"))
+    .replace("{scheme}", suggestedScheme);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
